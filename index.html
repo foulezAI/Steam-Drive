@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="cs" class="h-full bg-[#090514]">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steam Drive - Komunitní Cloud Knihovna</title>
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts - Noto Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans', sans-serif;
+    }
+    /* Animace a vlastní styly */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes neonPulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(217,70,239,0.4)); }
+      50% { filter: drop-shadow(0 0 14px rgba(217,70,239,0.8)); }
+    }
+    @keyframes glowBar {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-scale-up {
+      animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .animate-neon-pulse {
+      animation: neonPulse 2s ease-in-out infinite;
+    }
+    .animate-glow-bar {
+      background-size: 200% 200%;
+      animation: glowBar 3s ease infinite;
+    }
+    /* Skrytí scrollbaru pro minimalistický vzhled */
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="h-full text-[#e0def2] overflow-hidden">
+
+  <!-- ================= PŘIHLAŠOVACÍ OBRAZOVKA ================= -->
+  <div id="authScreen" class="flex flex-col h-screen items-center justify-center p-4 relative bg-[#090514]">
+    <div class="absolute top-10 left-10 flex items-center space-x-2 animate-fade-in">
+      <!-- Steam Drive Logo -->
+      <svg class="w-10 h-10 text-fuchsia-500 filter drop-shadow-[0_0_8px_rgba(217,70,239,0.7)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+      <div>
+        <h1 class="text-xl font-black tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-cyan-400">
+          STEAM DRIVE
+        </h1>
+        <span class="text-[9px] uppercase tracking-wider text-purple-400 block -mt-1">Created by Foulez</span>
+      </div>
+    </div>
+
+    <div class="bg-[#120d24] w-full max-w-md p-8 rounded-3xl border border-[#4c2480] shadow-[0_0_45px_rgba(168,85,247,0.25)] space-y-6 animate-scale-up">
+      <div class="text-center space-y-2">
+        <h2 id="authTitle" class="text-2xl font-black text-white tracking-wide">Vítej ve Steam Drive</h2>
+        <p id="authSubtitle" class="text-xs text-[#81729c]">Založ si profil a stahuj portable hry z Google disku bez Firebase.</p>
+      </div>
+
+      <!-- Volba režimu (Existující lokální profily) -->
+      <div id="authSelectMode" class="space-y-4">
+        <div id="profileList" class="space-y-2 max-h-48 overflow-y-auto pr-1 scrollbar-none">
+          <!-- Dynamicky generované profily z localStorage -->
+        </div>
+        <div class="pt-4 border-t border-[#3b1d60] flex flex-col space-y-2">
+          <button id="btnGoToRegister" class="w-full py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all duration-300 shadow-[0_0_15px_rgba(217,70,239,0.2)]">
+            Vytvořit nový herní profil
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulář: Registrace profilu -->
+      <form id="authRegisterForm" class="hidden space-y-4 text-xs animate-fade-in">
+        <div>
+          <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Herní Přezdívka *</label>
+          <input type="text" id="regUsername" required placeholder="Např. Foulez" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2 text-[#e0def2] focus:outline-none focus:border-fuchsia-500">
+        </div>
+        <div>
+          <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Bezpečnostní PIN *</label>
+          <input type="password" id="regPin" required placeholder="Zadej libovolný PIN" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2 text-[#e0def2] focus:outline-none focus:border-fuchsia-500 text-center tracking-widest">
+          <span class="text-[10px] text-fuchsia-400 mt-1 block">Tento PIN budeš zadávat při každém přihlášení ke svému profilu.</span>
+        </div>
+        <div>
+          <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Vyber herního avatara</label>
+          <div id="avatarSelector" class="flex flex-wrap gap-2 justify-center py-2">
+            <!-- Dynamické avatary -->
+          </div>
+        </div>
+        <div class="pt-4 border-t border-[#3b1d60] flex items-center justify-between">
+          <button type="button" id="btnBackToSelectReg" class="text-purple-400 hover:underline font-bold">Zpět</button>
+          <button type="submit" class="px-6 py-2 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black rounded-xl hover:shadow-[0_0_15px_rgba(217,70,239,0.3)]">Vytvořit profil</button>
+        </div>
+      </form>
+
+      <!-- Formulář: Přihlášení PINem -->
+      <form id="authLoginForm" class="hidden space-y-4 text-xs animate-fade-in">
+        <div class="text-center py-2">
+          <span id="loginAvatar" class="text-4xl block mb-2">💀</span>
+          <p id="loginLabel" class="text-sm font-bold text-white">Přihlášení k účtu: -</p>
+        </div>
+        <div>
+          <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5 text-center">Zadej bezpečnostní PIN</label>
+          <input type="password" id="loginPin" required placeholder="PIN kód" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2 text-[#e0def2] focus:outline-none focus:border-fuchsia-500 text-center text-lg tracking-widest">
+        </div>
+        <div class="pt-4 border-t border-[#3b1d60] flex items-center justify-between">
+          <button type="button" id="btnBackToSelectLogin" class="text-purple-400 hover:underline font-bold">Zpět</button>
+          <button type="submit" class="px-6 py-2 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black rounded-xl hover:shadow-[0_0_15px_rgba(217,70,239,0.3)]">Vstoupit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODÁLNÍ OKNO: SMAZAT PROFIL ================= -->
+  <div id="deleteProfileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090514]/90 backdrop-blur-sm animate-fade-in">
+    <div class="bg-[#120d24] w-full max-w-sm rounded-3xl border border-rose-500/40 shadow-[0_0_30px_rgba(244,63,94,0.2)] p-6 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto text-xl border border-rose-500/20">🗑️</div>
+        <h3 class="text-lg font-black text-white">Smazat herní profil?</h3>
+        <p class="text-xs text-[#81729c]">Opravdu chceš trvale smazat profil <span id="deleteProfileName" class="text-rose-400 font-bold"></span>? Přijdeš o lokální nastavení přání.</p>
+      </div>
+      <div class="flex items-center space-x-3 text-xs font-bold">
+        <button id="cancelDeleteProfileBtn" class="flex-1 py-2.5 bg-[#171133] hover:bg-[#251d4d] border border-[#3b1d60] text-purple-300 rounded-xl transition-all">Zrušit</button>
+        <button id="confirmDeleteProfileBtn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl transition-all shadow-[0_0_15px_rgba(244,63,94,0.3)]">Smazat</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= HLAVNÍ WEB-APP ROZHRANÍ ================= -->
+  <div id="mainApp" class="hidden flex flex-col h-screen bg-[#090514] overflow-hidden">
+    
+    <!-- 1. HLAVIČKA -->
+    <header class="h-16 shrink-0 bg-[#0e0a22]/90 border-b border-[#3b1d60] px-4 md:px-8 flex items-center justify-between shadow-[0_4px_20px_rgba(168,85,247,0.15)] z-20">
+      <div id="logoBtn" class="flex items-center space-x-3 cursor-pointer group">
+        <div class="transition-transform duration-300 group-hover:scale-110">
+          <svg class="w-10 h-10 text-fuchsia-500 filter drop-shadow-[0_0_8px_rgba(217,70,239,0.7)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-fuchsia-400 to-cyan-400 filter drop-shadow-[0_0_8px_rgba(217,70,239,0.4)]">
+            STEAM DRIVE
+          </h1>
+          <span class="text-[9px] uppercase tracking-wider text-purple-400 block -mt-1">Created by Foulez</span>
+        </div>
+      </div>
+
+      <!-- Vyhledávání -->
+      <div class="relative max-w-xs md:max-w-md w-full mx-4 hidden sm:block">
+        <input type="text" id="searchInput" placeholder="Hledat hry v cloudu..." class="w-full bg-[#171133] border border-[#4c2480] focus:border-fuchsia-500 rounded-full px-4 py-1.5 pl-10 text-xs text-[#e0def2] focus:outline-none transition-all duration-300 focus:shadow-[0_0_15px_rgba(168,85,247,0.25)]">
+        <span class="absolute left-3 top-2.5 text-purple-300">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </span>
+      </div>
+
+      <!-- Uživatelský profil v záhlaví -->
+      <div class="flex items-center space-x-4">
+        <div class="text-right hidden md:block">
+          <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">🟢 Síť online</p>
+          <p class="text-xs font-semibold text-cyan-400">Připojení aktivní</p>
+        </div>
+        <div class="h-8 w-[1px] bg-[#3b1d60]"></div>
+        <div class="flex items-center space-x-2.5">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-fuchsia-600 to-cyan-500 p-[2px] shadow-[0_0_12px_rgba(217,70,239,0.5)]">
+            <div id="userHeaderAvatar" class="w-full h-full rounded-full bg-[#120d24] flex items-center justify-center text-xl font-bold">💀</div>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center space-x-1">
+              <p id="userHeaderName" class="text-xs font-bold text-white tracking-wide">-</p>
+              <span id="adminBadge" class="hidden text-[8px] bg-yellow-500/20 text-yellow-400 px-1 py-0.5 rounded font-black border border-yellow-500/30 tracking-wider">👑 ADMIN</span>
+            </div>
+            <button id="btnLogout" class="text-[9px] text-rose-400 hover:text-rose-300 font-semibold uppercase hover:underline block text-left">
+              Odhlásit se
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST OZNÁMENÍ -->
+    <div id="toastBox" class="hidden fixed top-20 right-6 z-50 px-5 py-3 rounded-2xl shadow-[0_0_20px_rgba(168,85,247,0.3)] border border-[#c084fc]/30 flex items-center space-x-3 bg-[#130b2b] text-white transition-all transform animate-slide-in-right">
+      <span>💡</span>
+      <span id="toastText" class="text-xs font-bold">-</span>
+    </div>
+
+    <!-- HLAVNÍ NAVIGAČNÍ DOCK + OBSAH -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+      
+      <!-- 2. BOČNÍ MENU / DOCK -->
+      <nav class="w-full md:w-24 shrink-0 bg-[#0e0a22]/60 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#3b1d60] flex md:flex-col items-center justify-around md:justify-start md:py-8 md:space-y-8 z-10 p-2 md:p-0">
+        
+        <button id="tabStoreBtn" class="flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 bg-[#3e1d6c]/60 text-fuchsia-400 border border-fuchsia-500/40 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+          <span class="text-xl">🏪</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider">Knihovna</span>
+        </button>
+
+        <button id="tabActivityBtn" class="flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 text-purple-400 hover:text-white hover:bg-[#1a1236]/40">
+          <span class="text-xl">📡</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider text-center">Historie</span>
+        </button>
+
+        <button id="tabHelpBtn" class="hidden flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 text-purple-400 hover:text-white hover:bg-[#1a1236]/40">
+          <span class="text-xl">❓</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider">Návod</span>
+        </button>
+
+        <!-- Admin panel s exportem her -->
+        <button id="tabInboxBtn" class="hidden flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 text-purple-400 hover:text-white hover:bg-[#1a1236]/40 relative">
+          <span class="text-xl">⚙️</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider">Admin</span>
+        </button>
+
+        <!-- Admin tlačítko pro přidání nové hry -->
+        <button id="openAddGameModalBtn" class="hidden flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 text-emerald-400 hover:bg-[#122c22]/50 border border-dashed border-emerald-500/30 transform hover:scale-105">
+          <span class="text-xl">➕</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider text-emerald-300">Nahrát</span>
+        </button>
+        <div id="lockedAddGameBtn" class="flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center text-purple-500/30 border border-dashed border-purple-500/10 cursor-not-allowed">
+          <span class="text-xl">🔒</span>
+          <span class="text-[9px] mt-1 font-bold uppercase tracking-wider text-center text-purple-500/30">Zamčeno</span>
+        </div>
+
+      </nav>
+
+      <!-- 3. HLAVNÍ OBSAHOVÝ PANEL -->
+      <main class="flex-1 overflow-y-auto p-4 md:p-8 relative">
+        <div class="absolute top-20 left-1/3 w-96 h-96 bg-fuchsia-600/5 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="absolute bottom-10 right-10 w-96 h-96 bg-cyan-600/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <!-- ZÁLOŽKA: KNIHŮ / STORE -->
+        <div id="tabStoreContent" class="space-y-8 relative z-10 animate-fade-in">
+          
+          <!-- Banner se žádostí -->
+          <div class="relative p-6 md:p-8 rounded-3xl overflow-hidden border border-[#5d3093] bg-gradient-to-r from-[#20083c] via-[#0f0926] to-[#0c1c3c] shadow-[0_0_30px_rgba(168,85,247,0.3)] flex flex-col md:flex-row justify-between items-center transition-all duration-500">
+            <div class="space-y-4 max-w-xl">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
+                <span class="text-emerald-400 text-xs font-black uppercase tracking-widest">Knihovna optimalizována pro GitHub Pages</span>
+              </div>
+              <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
+                Vítej v cloudové síti <span class="text-cyan-400">Steam Drive</span>
+              </h2>
+              <p class="text-[#c0bddc] text-xs">
+                Sdílíme naše herní portable archivy z Google Drive. Hry jsou staticky načtené pro maximální spolehlivost. Chceš novou pecku? Požádej o ni stisknutím tlačítka!
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 mt-4 md:mt-0 relative z-10">
+              <button id="openRequestGameBtn" class="px-6 py-3 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-widest rounded-full shadow-[0_0_15px_rgba(217,70,239,0.4)] transition-all transform hover:scale-105">
+                Požádat o hru 📬
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtry žánrů -->
+          <div id="genreFilters" class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
+            <!-- Vygenerováno přes JS -->
+          </div>
+
+          <!-- Herní Grid -->
+          <div class="space-y-6">
+            <h3 class="text-md font-extrabold text-white tracking-wide">⚡ Všechny Portable Hry</h3>
+            <div id="gamesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+              <!-- Načtené herní karty přes JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- DETAIL HRY -->
+        <div id="gameDetailContent" class="hidden max-w-4xl mx-auto space-y-6 relative z-10 animate-fade-in">
+          <button id="backToStoreBtn" class="px-4 py-2 bg-[#171133] hover:bg-[#251d4d] border border-[#4c2480] text-xs font-bold text-purple-300 rounded-full transition-all">
+            ← Zpět do seznamu
+          </button>
+          
+          <div class="relative h-96 rounded-3xl overflow-hidden border border-[#5d3093] shadow-[0_0_25px_rgba(168,85,247,0.25)]">
+            <img id="detailImage" src="" alt="" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#090514] via-[#090514]/40 to-transparent"></div>
+            <div class="absolute bottom-6 left-6 md:left-10 max-w-xl space-y-3">
+              <span id="detailGenre" class="px-3 py-1 bg-fuchsia-600 text-white text-[10px] font-black uppercase tracking-widest rounded-full animate-neon-pulse">Žánr</span>
+              <h2 id="detailTitle" class="text-3xl md:text-5xl font-black text-white tracking-wide">-</h2>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+              <div class="bg-[#120d24]/80 backdrop-blur-md p-6 rounded-3xl border border-[#3b1d60] space-y-4">
+                <h3 class="text-lg font-bold text-fuchsia-400">O tomto titulu</h3>
+                <p id="detailDesc" class="text-sm text-[#c0bddc] leading-relaxed">-</p>
+              </div>
+            </div>
+            <div class="space-y-6">
+              <div class="bg-[#171133]/90 backdrop-blur-md p-6 rounded-3xl border border-[#4c2480] space-y-6 shadow-xl">
+                <button id="downloadGameBtn" class="w-full py-4 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white text-base font-black tracking-widest rounded-2xl shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all">
+                  STÁHNOUT
+                </button>
+                <div class="space-y-3 pt-2 text-xs border-t border-[#3b1d60]">
+                  <div class="flex justify-between">
+                    <span class="text-[#81729c]">Velikost ke stažení:</span>
+                    <span id="detailSize" class="font-bold text-white">-</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-[#81729c]">Odkaz:</span>
+                    <span id="detailDriveUrl" class="font-semibold text-fuchsia-400 truncate max-w-[150px]">-</span>
+                  </div>
+                </div>
+                <div class="flex items-center space-x-2 pt-4 border-t border-[#3b1d60]">
+                  <button id="wishlistDetailBtn" class="flex-1 py-2 bg-[#120d24] hover:bg-[#1e173b] border border-[#3b1d60] rounded-xl flex items-center justify-center space-x-2 transition-all">
+                    <!-- Srdíčko -->
+                    <svg class="w-5 h-5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                    <span class="text-[11px] font-bold">Přání</span>
+                  </button>
+                  <button id="deleteGameBtn" class="hidden px-3 py-2 bg-[#f43f5e]/10 hover:bg-[#f43f5e]/20 border border-[#f43f5e]/40 rounded-xl flex items-center justify-center transition-all">
+                    <!-- Koš -->
+                    <svg class="w-4 h-4 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA: HISTORIE STAHOVÁNÍ (LOKÁLNÍ) -->
+        <div id="tabActivityContent" class="hidden max-w-3xl mx-auto space-y-6">
+          <div class="bg-[#120d24] p-6 rounded-3xl border border-[#4c2480] shadow-2xl space-y-4 animate-fade-in">
+            <div class="flex justify-between items-center border-b border-[#3b1d60] pb-4">
+              <div>
+                <h2 class="text-xl font-black text-white">📡 Moje historie stahování</h2>
+                <p class="text-xs text-[#81729c]">Seznam her, které jsi z tohoto prohlížeče spustil a stáhl.</p>
+              </div>
+              <span id="activityCount" class="px-3 py-1 bg-fuchsia-600/20 text-fuchsia-400 font-bold text-xs rounded-full border border-fuchsia-500/30 animate-pulse">0 Záznamů</span>
+            </div>
+            <div id="activityLogList" class="space-y-3 divide-y divide-[#3b1d60]/30">
+              <!-- Log stahování přes JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA: NÁVOD -->
+        <div id="tabHelpContent" class="hidden max-w-3xl mx-auto space-y-6">
+          <div class="bg-[#120d24]/90 p-8 rounded-3xl border border-[#4c2480] shadow-2xl space-y-6 animate-fade-in">
+            <h2 class="text-2xl font-black text-fuchsia-400">Jak správně sdílet hry na GitHub Pages?</h2>
+            <p class="text-sm text-purple-200">
+              Jelikož web běží na statickém hostingu GitHub Pages bez databáze, přidávání her probíhá úpravou zdrojového souboru. Je to ale extrémně rychlé a bezpečné!
+            </p>
+            <div class="space-y-4 pt-4 border-t border-[#3b1d60]">
+              <div class="flex items-start space-x-3 text-xs">
+                <div class="w-6 h-6 rounded-full bg-cyan-500 text-slate-950 font-black flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.4)]">1</div>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Připrav portable složku</h4>
+                  <p class="text-purple-300 mt-1">Zabal celou funkční hru do ZIP archivu, nahraj ji na tvůj Google Drive a nastav sdílení na <strong>„Kdokoli s odkazem“</strong>.</p>
+                </div>
+              </div>
+              <div class="flex items-start space-x-3 text-xs">
+                <div class="w-6 h-6 rounded-full bg-cyan-500 text-slate-950 font-black flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.4)]">2</div>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Přidej hru lokálně</h4>
+                  <p class="text-purple-300 mt-1">Přihlas se jako <strong>Foulez</strong> a klepni nahoře na „Nahrát“. Vyplň všechny údaje o hře a ulož ji.</p>
+                </div>
+              </div>
+              <div class="flex items-start space-x-3 text-xs">
+                <div class="w-6 h-6 rounded-full bg-cyan-500 text-slate-950 font-black flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.4)]">3</div>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Vygeneruj kód a vlož ho na GitHub</h4>
+                  <p class="text-purple-300 mt-1">Jdi do záložky <strong>Admin panel (⚙️)</strong>, klikni na „Generovat kód“ a celý kód vlož do svého `index.html` na GitHubu. Za pár sekund uvidí hru všichni kamarádi!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA: ADMIN PANEL & EXPORT (POUZE PRO ADMINA FOULEZ) -->
+        <div id="tabInboxContent" class="hidden max-w-3xl mx-auto space-y-6">
+          <div class="bg-[#120d24] p-6 rounded-3xl border border-[#4c2480] shadow-2xl space-y-6 animate-fade-in">
+            <div class="border-b border-[#3b1d60] pb-4">
+              <h2 class="text-xl font-black text-white">⚙️ Foulez Admin Panel</h2>
+              <p class="text-xs text-[#81729c]">Nástroje pro správu tvého webu a kódů.</p>
+            </div>
+
+            <!-- Discord webhook konfigurace -->
+            <div class="space-y-3 bg-[#171133] p-5 rounded-2xl border border-[#3b1d60]">
+              <h3 class="text-sm font-bold text-cyan-400">Integrace s Discordem</h3>
+              <p class="text-xs text-[#a59ebc]">Vlož sem svůj Discord Webhook odkaz. Když ti kluci pošlou žádost o hru, ihned ti přijde ping na Discord!</p>
+              <div class="flex gap-2">
+                <input type="password" id="discordWebhookInput" placeholder="https://discord.com/api/webhooks/..." class="flex-1 bg-[#0f0a22] border border-[#3b1d60] rounded-xl px-4 py-2 text-[#e0def2] text-xs focus:outline-none">
+                <button id="saveWebhookBtn" class="px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold rounded-xl transition-all">Uložit Webhook</button>
+              </div>
+            </div>
+
+            <!-- Export kódu her -->
+            <div class="space-y-3 bg-[#171133] p-5 rounded-2xl border border-[#3b1d60]">
+              <h3 class="text-sm font-bold text-fuchsia-400">Záloha / Generování celkového kódu pro GitHub</h3>
+              <p class="text-xs text-[#a59ebc]">Pokud bys chtěl někdy nahrát čistý kód rovnou na GitHub natvrdo, zde si můžeš vygenerovat celé nové pole `INITIAL_GAMES`.</p>
+              
+              <button id="btnGenerateGitCode" class="px-5 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl transition-all">
+                Generovat kód pro GitHub 💾
+              </button>
+
+              <div id="gitCodeOutputArea" class="hidden space-y-2">
+                <label class="block text-xs text-[#81729c] font-bold">Zkopíruj toto pole a nahraď jím řádek `const INITIAL_GAMES = [...];`:</label>
+                <textarea id="gitCodeTextarea" readonly class="w-full h-48 bg-[#090514] border border-[#3b1d60] p-3 text-[10px] text-cyan-400 font-mono rounded-xl focus:outline-none"></textarea>
+                <button id="btnCopyGitCode" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl transition-all">Zkopírovat kód do schránky</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- ================= MODÁLNÍ OKNO: SPUŠTĚNÍ / DOWNLOAD ================= -->
+    <div id="launchModal" class="hidden fixed inset-0 bg-[#090514]/95 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-center select-none">
+      <div class="space-y-6 max-w-sm w-full">
+        <div class="w-20 h-20 rounded-full bg-[#1a1236] border border-fuchsia-500 shadow-[0_0_40px_rgba(217,70,239,0.5)] flex items-center justify-center mx-auto animate-neon-pulse">
+          <svg class="w-10 h-10 text-fuchsia-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="space-y-2">
+          <h3 class="text-lg font-black text-white uppercase tracking-wider">Příprava herního balíku</h3>
+          <p id="launchGameTitle" class="text-xs text-cyan-400 font-bold">Lethal Company</p>
+          <p id="launchGameSubtitle" class="text-[10px] text-[#81729c]">Nahrávám odkaz na Google Drive...</p>
+        </div>
+        <div class="w-full bg-[#120d24] h-3 rounded-full overflow-hidden p-[2px] border border-[#3b1d60]">
+          <div id="launchProgress" class="bg-gradient-to-r from-fuchsia-500 via-purple-600 to-cyan-400 h-full rounded-full transition-all duration-150 animate-glow-bar" style="width: 0%"></div>
+        </div>
+        <div id="launchProgressText" class="text-right text-[10px] text-fuchsia-400 font-bold animate-pulse">0% Načítání</div>
+      </div>
+    </div>
+
+    <!-- ================= MODÁLNÍ OKNO: PŘIDAT HRU ================= -->
+    <div id="addGameModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090514]/85 backdrop-blur-sm">
+      <div class="bg-[#120d24] w-full max-w-xl rounded-3xl border border-[#4c2480] shadow-[0_0_40px_rgba(168,85,247,0.3)] overflow-hidden transform transition-all animate-scale-up">
+        <div class="px-6 py-4 bg-[#0e0a22] flex items-center justify-between border-b border-[#3b1d60]">
+          <h3 class="text-md font-extrabold text-white tracking-wide">🚀 Přidat novou hru do knihovny</h3>
+          <button id="closeAddGameModalBtn" class="text-purple-300 hover:text-white transition-all transform hover:scale-110">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="addGameForm" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto scrollbar-none text-xs">
+          <div>
+            <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Název Hry *</label>
+            <input type="text" id="addGameTitle" required placeholder="Např. Grand Theft Auto: Vice City" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2.5 text-[#e0def2] placeholder-purple-900/60 focus:outline-none focus:border-fuchsia-500">
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Žánr</label>
+              <select id="addGameGenre" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-3 py-2.5 text-[#e0def2] focus:outline-none">
+                <option value="Akční">Akční</option>
+                <option value="RPG">RPG</option>
+                <option value="Strategie">Strategie</option>
+                <option value="Survival">Survival</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Velikost (např. 2.4 GB)</label>
+              <input type="text" id="addGameSize" placeholder="3.2 GB" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-3 py-2.5 text-[#e0def2] focus:outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Odkaz na Google Drive složku / ZIP *</label>
+            <input type="url" id="addGameDriveUrl" required placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2.5 text-[#e0def2] focus:outline-none focus:border-fuchsia-500">
+          </div>
+          <div>
+            <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Odkaz na plakát hry (Nepovinné)</label>
+            <input type="url" id="addGameImageUrl" placeholder="https://images.unsplash.com/..." class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2.5 text-[#e0def2] focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[#81729c] font-bold uppercase tracking-wider mb-1.5">Popis hry / Informace</label>
+            <textarea id="addGameDesc" rows="3" placeholder="Instrukce ke spuštění, čeština, heslo u zipu atd..." class="w-full bg-[#171133] border border-[#3b1d60] rounded-2xl px-4 py-2 text-[#e0def2] focus:outline-none resize-none"></textarea>
+          </div>
+          <div class="pt-4 border-t border-[#3b1d60] flex items-center justify-end space-x-3">
+            <button type="button" id="cancelAddGameBtn" class="px-4 py-2 text-purple-300 hover:underline font-bold">Zrušit</button>
+            <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black rounded-xl hover:shadow-[0_0_15px_rgba(217,70,239,0.4)] transition-all">
+              Uložit a nahrát 🚀
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODÁLNÍ OKNO: ŽÁDOST O HRU (DM / DISCORD) ================= -->
+    <div id="requestGameModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090514]/85 backdrop-blur-sm">
+      <div class="bg-[#120d24] w-full max-w-md rounded-3xl border border-[#a855f7]/60 shadow-[0_0_35px_rgba(168,85,247,0.35)] overflow-hidden transform transition-all animate-scale-up">
+        <div class="px-6 py-4 bg-[#0e0a22] flex items-center justify-between border-b border-[#3b1d60]">
+          <h3 class="text-md font-extrabold text-white tracking-wide flex items-center">
+            <span class="mr-2">✉️</span> Žádost o hru pro Fouleze
+          </h3>
+          <button id="closeRequestGameModalBtn" class="text-purple-300 hover:text-white transition-all">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="requestGameForm" class="p-6 space-y-4 text-xs">
+          <p class="text-[#a59ebc] leading-relaxed mb-2">
+            Chybí ti na disku nějaká herní pecka? Vyplň název hry. Žádost se buď odešle přímo Foulezovi na Discord, nebo ti vygeneruje text k okamžitému zkopírování.
+          </p>
+          <div>
+            <label class="block text-[#c084fc] font-bold uppercase tracking-wider mb-1.5">Název požadované hry *</label>
+            <input type="text" id="reqGameTitle" required placeholder="Např. S.T.A.L.K.E.R. 2: Heart of Chornobyl" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2.5 text-[#e0def2] focus:outline-none focus:border-fuchsia-500">
+          </div>
+          <div>
+            <label class="block text-[#c084fc] font-bold uppercase tracking-wider mb-1.5">Zpráva / Info</label>
+            <textarea id="reqGameNote" rows="3" placeholder="Ahoj Foulez, mohl bys prosím nahrát tuto hru? Díky!" class="w-full bg-[#171133] border border-[#3b1d60] rounded-xl px-4 py-2 text-[#e0def2] focus:outline-none focus:border-fuchsia-500 resize-none"></textarea>
+          </div>
+          <div class="pt-4 border-t border-[#3b1d60] flex items-center justify-end space-x-3">
+            <button type="button" id="cancelRequestGameBtn" class="px-4 py-2 text-[#81729c] hover:text-[#c084fc] hover:underline font-bold">Zrušit</button>
+            <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white font-black rounded-xl hover:shadow-[0_0_15px_rgba(217,70,239,0.4)]">
+              Odeslat žádost 🚀
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODÁLNÍ OKNO: MANUÁLNÍ KOPIE ZPRÁVY ================= -->
+    <div id="copyMessageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090514]/90 backdrop-blur-sm animate-fade-in">
+      <div class="bg-[#120d24] w-full max-w-md rounded-3xl border border-[#4c2480] shadow-[0_0_40px_rgba(168,85,247,0.3)] overflow-hidden transform transition-all animate-scale-up">
+        <div class="px-6 py-4 bg-[#0e0a22] flex items-center justify-between border-b border-[#3b1d60]">
+          <h3 class="text-sm font-extrabold text-white">📋 Zkopíruj zprávu pro Fouleze</h3>
+          <button id="closeCopyModalBtn" class="text-purple-300 hover:text-white">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-6 space-y-4 text-xs">
+          <p class="text-[#a59ebc]">Webhook na Discord není nastaven. Klikni na tlačítko níže, zkopíruj zprávu a pošli ji Foulezovi na Messenger nebo Discord ručně!</p>
+          <textarea id="copyTextarea" readonly class="w-full h-32 bg-[#090514] border border-[#3b1d60] p-3 text-cyan-300 rounded-xl focus:outline-none resize-none"></textarea>
+          <button id="btnCopyText" class="w-full py-2.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold rounded-xl transition-all">Zkopírovat do schránky</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= FIREBASE & APLIKAČNÍ LOGIKA (ES Moduly) ================= -->
+  <script>
+    // --- STATIC KNIHŮ DATABÁZE ---
+    const INITIAL_GAMES = [
+      {
+        id: "ready_or_not",
+        title: "Ready or Not",
+        genre: "Akční",
+        driveUrl: "https://drive.google.com/drive/folders/demo_readyornot",
+        imageUrl: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80",
+        desc: "Intenzivní taktická střílečka z pohledu první osoby, která vás zavede do světa elitních policejních jednotek SWAT.",
+        size: "52.4 GB",
+        isWishlisted: false,
+        discount: "-100%",
+        isDeleted: false
+      },
+      {
+        id: "lethal_company",
+        title: "Lethal Company",
+        genre: "Survival",
+        driveUrl: "https://drive.google.com/drive/folders/demo_lethalcompany",
+        imageUrl: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&auto=format&fit=crop&q=80",
+        desc: "Kooperativní sci-fi hororová hra. Sbírejte cenné suroviny a šrot na nebezpečných, opuštěných měsících.",
+        size: "1.2 GB",
+        isWishlisted: true,
+        discount: "G-DRIVE",
+        isDeleted: false
+      }
+    ];
+
+    const AVATARS = ["💀", "👾", "🤖", "👽", "👑", "🦊", "🐼", "🔥", "⚡", "🔮"];
+    
+    // Globální stavy
+    let activeProfile = null;
+    let profiles = [];
+    let games = [];
+    let customGames = [];
+    let deletedGameIds = [];
+    let localDownloads = [];
+    let wishlist = [];
+    let profileToDelete = null; // Pomocný stav pro mazání
+
+    let currentTab = 'store'; 
+    let currentGenre = 'Všechny';
+    let searchQuery = '';
+    let selectedGame = null;
+    let selectedRegAvatar = "💀";
+
+    // Prvky DOM
+    const authScreen = document.getElementById('authScreen');
+    const mainApp = document.getElementById('mainApp');
+    const profileList = document.getElementById('profileList');
+    const btnGoToRegister = document.getElementById('btnGoToRegister');
+    const authSelectMode = document.getElementById('authSelectMode');
+    const authRegisterForm = document.getElementById('authRegisterForm');
+    const authLoginForm = document.getElementById('authLoginForm');
+    
+    const regUsername = document.getElementById('regUsername');
+    const regPin = document.getElementById('regPin');
+    const avatarSelector = document.getElementById('avatarSelector');
+    const btnBackToSelectReg = document.getElementById('btnBackToSelectReg');
+
+    const loginAvatar = document.getElementById('loginAvatar');
+    const loginLabel = document.getElementById('loginLabel');
+    const loginPin = document.getElementById('loginPin');
+    const btnBackToSelectLogin = document.getElementById('btnBackToSelectLogin');
+
+    const userHeaderAvatar = document.getElementById('userHeaderAvatar');
+    const userHeaderName = document.getElementById('userHeaderName');
+    const adminBadge = document.getElementById('adminBadge');
+    const btnLogout = document.getElementById('btnLogout');
+    const searchInput = document.getElementById('searchInput');
+
+    // Záložky
+    const tabStoreBtn = document.getElementById('tabStoreBtn');
+    const tabActivityBtn = document.getElementById('tabActivityBtn');
+    const tabHelpBtn = document.getElementById('tabHelpBtn');
+    const tabInboxBtn = document.getElementById('tabInboxBtn');
+    
+    const tabStoreContent = document.getElementById('tabStoreContent');
+    const tabActivityContent = document.getElementById('tabActivityContent');
+    const tabHelpContent = document.getElementById('tabHelpContent');
+    const tabInboxContent = document.getElementById('tabInboxContent');
+    const gameDetailContent = document.getElementById('gameDetailContent');
+
+    const gamesGrid = document.getElementById('gamesGrid');
+    const genreFilters = document.getElementById('genreFilters');
+    
+    // Modály
+    const openAddGameModalBtn = document.getElementById('openAddGameModalBtn');
+    const lockedAddGameBtn = document.getElementById('lockedAddGameBtn');
+    const addGameModal = document.getElementById('addGameModal');
+    const closeAddGameModalBtn = document.getElementById('closeAddGameModalBtn');
+    const cancelAddGameBtn = document.getElementById('cancelAddGameBtn');
+    const addGameForm = document.getElementById('addGameForm');
+
+    const openRequestGameBtn = document.getElementById('openRequestGameBtn');
+    const requestGameModal = document.getElementById('requestGameModal');
+    const closeRequestGameModalBtn = document.getElementById('closeRequestGameModalBtn');
+    const cancelRequestGameBtn = document.getElementById('cancelRequestGameBtn');
+    const requestGameForm = document.getElementById('requestGameForm');
+
+    const launchModal = document.getElementById('launchModal');
+    const launchGameTitle = document.getElementById('launchGameTitle');
+    const launchGameSubtitle = document.getElementById('launchGameSubtitle');
+    const launchProgress = document.getElementById('launchProgress');
+    const launchProgressText = document.getElementById('launchProgressText');
+
+    // Smazání profilu prvky
+    const deleteProfileModal = document.getElementById('deleteProfileModal');
+    const deleteProfileName = document.getElementById('deleteProfileName');
+    const cancelDeleteProfileBtn = document.getElementById('cancelDeleteProfileBtn');
+    const confirmDeleteProfileBtn = document.getElementById('confirmDeleteProfileBtn');
+
+    const copyMessageModal = document.getElementById('copyMessageModal');
+    const copyTextarea = document.getElementById('copyTextarea');
+    const btnCopyText = document.getElementById('btnCopyText');
+    const closeCopyModalBtn = document.getElementById('closeCopyModalBtn');
+
+    // Detail
+    const backToStoreBtn = document.getElementById('backToStoreBtn');
+    const detailImage = document.getElementById('detailImage');
+    const detailGenre = document.getElementById('detailGenre');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailDesc = document.getElementById('detailDesc');
+    const detailSize = document.getElementById('detailSize');
+    const detailDriveUrl = document.getElementById('detailDriveUrl');
+    const downloadGameBtn = document.getElementById('downloadGameBtn');
+    const wishlistDetailBtn = document.getElementById('wishlistDetailBtn');
+    const deleteGameBtn = document.getElementById('deleteGameBtn');
+
+    // Admin Panel
+    const discordWebhookInput = document.getElementById('discordWebhookInput');
+    const saveWebhookBtn = document.getElementById('saveWebhookBtn');
+    const btnGenerateGitCode = document.getElementById('btnGenerateGitCode');
+    const gitCodeOutputArea = document.getElementById('gitCodeOutputArea');
+    const gitCodeTextarea = document.getElementById('gitCodeTextarea');
+    const btnCopyGitCode = document.getElementById('btnCopyGitCode');
+
+    // Toast systém
+    function showToast(text, type = 'success') {
+      const toastBox = document.getElementById('toastBox');
+      const toastText = document.getElementById('toastText');
+      toastText.innerText = text;
+      toastBox.classList.remove('hidden');
+      setTimeout(() => {
+        toastBox.classList.add('hidden');
+      }, 3500);
+    }
+
+    // Inicializace lokálních dat z LocalStorage
+    const initLocalStorage = () => {
+      // Načtení profilů
+      const loadedProfiles = localStorage.getItem('steam_drive_profiles');
+      profiles = loadedProfiles ? JSON.parse(loadedProfiles) : [];
+
+      // Pokud na disku není žádný profil, předvytvoříme defaultního admina Foulez se stabilním PINem
+      if (!profiles.some(p => p.username.toLowerCase() === 'foulez')) {
+        profiles.push({
+          username: "Foulez",
+          pin: "090506",
+          avatar: "👑",
+          createdAt: Date.now()
+        });
+        localStorage.setItem('steam_drive_profiles', JSON.stringify(profiles));
+      }
+
+      // Načtení smazaných her (Local Storage soft-delete list)
+      const loadedDeletedIds = localStorage.getItem('steam_drive_deleted_game_ids');
+      deletedGameIds = loadedDeletedIds ? JSON.parse(loadedDeletedIds) : [];
+
+      // Načtení custom přidaných her
+      const loadedLocalGames = localStorage.getItem('steam_drive_custom_games');
+      customGames = loadedLocalGames ? JSON.parse(loadedLocalGames) : [];
+
+      // Rekonstrukce aktivního listu her
+      const activeDefaultGames = INITIAL_GAMES.filter(g => !deletedGameIds.includes(g.id));
+      const activeCustomGames = customGames.filter(g => !deletedGameIds.includes(g.id));
+      games = [...activeDefaultGames, ...activeCustomGames];
+
+      // Načtení wishlistu
+      const loadedWishlist = localStorage.getItem('steam_drive_wishlist');
+      wishlist = loadedWishlist ? JSON.parse(loadedWishlist) : [];
+
+      // Načtení historie stahování
+      const loadedDownloads = localStorage.getItem('steam_drive_local_downloads');
+      localDownloads = loadedDownloads ? JSON.parse(loadedDownloads) : [];
+
+      // Načtení Webhooku
+      const webhook = localStorage.getItem('steam_drive_discord_webhook');
+      if (webhook) discordWebhookInput.value = webhook;
+
+      renderProfilesSelection();
+      renderActivity();
+    };
+
+    // Lokální uložení aktivního profilu
+    const checkSavedProfile = () => {
+      const saved = localStorage.getItem('steam_drive_active_profile');
+      if (saved) {
+        activeProfile = JSON.parse(saved);
+        showMainApp();
+      }
+    };
+
+    // UI renderování přihlašovací obrazovky (Lokální profily)
+    function renderProfilesSelection() {
+      profileList.innerHTML = '';
+      profiles.forEach(p => {
+        const div = document.createElement('div');
+        div.className = "flex items-center justify-between p-3 bg-[#171133] hover:bg-[#251d4d] border border-[#3b1d60] rounded-xl cursor-pointer transition-all duration-300 transform hover:translate-x-1";
+        
+        // Zamezíme smazání admina Foulez
+        const isFoulez = p.username.toLowerCase() === 'foulez';
+        const deleteButton = isFoulez ? '' : `
+          <button onclick="event.stopPropagation(); window.promptDeleteProfile('${p.username}')" class="p-1.5 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 rounded-lg transition-colors ml-2" title="Smazat profil">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        `;
+
+        div.innerHTML = `
+          <div class="flex items-center space-x-3 flex-1">
+            <span class="text-2xl">${p.avatar || "💀"}</span>
+            <span class="font-bold text-sm text-white">${p.username}</span>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="text-xs text-fuchsia-400 font-bold">Přihlásit →</span>
+            ${deleteButton}
+          </div>
+        `;
+        div.onclick = () => {
+          showLoginMode(p);
+        };
+        profileList.appendChild(div);
+      });
+    }
+
+    // Inicializace výběru avatarů
+    function renderAvatarSelector() {
+      avatarSelector.innerHTML = '';
+      AVATARS.forEach(av => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `text-xl p-2 rounded-xl border transition-all ${selectedRegAvatar === av ? 'bg-fuchsia-600/30 border-fuchsia-500 scale-110 shadow-[0_0_10px_rgba(217,70,239,0.4)]' : 'bg-[#171133] border-transparent hover:bg-[#251d4d]'}`;
+        btn.innerText = av;
+        btn.onclick = () => {
+          selectedRegAvatar = av;
+          renderAvatarSelector();
+        };
+        avatarSelector.appendChild(btn);
+      });
+    }
+
+    // Přepínání módů přihlášení
+    btnGoToRegister.onclick = () => {
+      authSelectMode.classList.add('hidden');
+      authRegisterForm.classList.remove('hidden');
+      regPin.value = ''; // Ensure register PIN starts empty
+      document.getElementById('authTitle').innerText = "Vytvořit nový profil";
+    };
+
+    btnBackToSelectReg.onclick = () => {
+      authRegisterForm.classList.add('hidden');
+      authSelectMode.classList.remove('hidden');
+      document.getElementById('authTitle').innerText = "Vítej ve Steam Drive";
+    };
+
+    btnBackToSelectLogin.onclick = () => {
+      authLoginForm.classList.add('hidden');
+      authSelectMode.classList.remove('hidden');
+      document.getElementById('authTitle').innerText = "Vítej ve Steam Drive";
+      loginPin.value = ''; // Always clear login PIN
+    };
+
+    let targetLoginProfile = null;
+    function showLoginMode(profile) {
+      targetLoginProfile = profile;
+      authSelectMode.classList.add('hidden');
+      authLoginForm.classList.remove('hidden');
+      loginPin.value = ''; // Keep pin input completely empty!
+      loginAvatar.innerText = profile.avatar || "💀";
+      loginLabel.innerText = `Přihlášení k účtu: ${profile.username}`;
+    }
+
+    // Přihlašovací procesy
+    authRegisterForm.onsubmit = (e) => {
+      e.preventDefault();
+      const username = regUsername.value.trim();
+      const pin = regPin.value.trim(); // Dynamic custom user PIN
+
+      if (!username) {
+        showToast('Zadej přezdívku!', 'error');
+        return;
+      }
+      if (!pin) {
+        showToast('Zadej bezpečnostní PIN!', 'error');
+        return;
+      }
+
+      const exists = profiles.some(p => p.username.toLowerCase() === username.toLowerCase());
+      if (exists) {
+        showToast('Uživatel s touto přezdívkou již existuje!', 'error');
+        return;
+      }
+
+      const newProfile = {
+        username,
+        pin,
+        avatar: selectedRegAvatar,
+        createdAt: Date.now()
+      };
+
+      profiles.push(newProfile);
+      localStorage.setItem('steam_drive_profiles', JSON.stringify(profiles));
+
+      activeProfile = newProfile;
+      localStorage.setItem('steam_drive_active_profile', JSON.stringify(newProfile));
+      showToast(`Účet ${username} vytvořen a přihlášen!`, 'success');
+      showMainApp();
+    };
+
+    authLoginForm.onsubmit = (e) => {
+      e.preventDefault();
+      const pin = loginPin.value;
+      if (targetLoginProfile.pin !== pin) {
+        showToast('Nesprávný bezpečnostní PIN!', 'error');
+        return;
+      }
+      activeProfile = targetLoginProfile;
+      localStorage.setItem('steam_drive_active_profile', JSON.stringify(activeProfile));
+      showToast(`Vítej zpět, ${activeProfile.username}!`, 'success');
+      showMainApp();
+    };
+
+    // Logika potvrzení a smazání profilu
+    window.promptDeleteProfile = (username) => {
+      profileToDelete = username;
+      deleteProfileName.innerText = username;
+      deleteProfileModal.classList.remove('hidden');
+    };
+
+    cancelDeleteProfileBtn.onclick = () => {
+      deleteProfileModal.classList.add('hidden');
+      profileToDelete = null;
+    };
+
+    confirmDeleteProfileBtn.onclick = () => {
+      if (!profileToDelete) return;
+      
+      // Odstranění z pole profilů
+      profiles = profiles.filter(p => p.username.toLowerCase() !== profileToDelete.toLowerCase());
+      localStorage.setItem('steam_drive_profiles', JSON.stringify(profiles));
+      
+      // Pokud byl smazaný profil náhodou aktivní, odhlásíme ho
+      const savedActive = localStorage.getItem('steam_drive_active_profile');
+      if (savedActive) {
+        const active = JSON.parse(savedActive);
+        if (active.username.toLowerCase() === profileToDelete.toLowerCase()) {
+          localStorage.removeItem('steam_drive_active_profile');
+          activeProfile = null;
+        }
+      }
+
+      showToast(`Profil ${profileToDelete} byl trvale smazán.`, 'info');
+      deleteProfileModal.classList.add('hidden');
+      profileToDelete = null;
+      
+      renderProfilesSelection();
+    };
+
+    // Odhlášení
+    btnLogout.onclick = () => {
+      activeProfile = null;
+      localStorage.removeItem('steam_drive_active_profile');
+      mainApp.classList.add('hidden');
+      authScreen.classList.remove('hidden');
+      authLoginForm.classList.add('hidden');
+      authSelectMode.classList.remove('hidden');
+      document.getElementById('authTitle').innerText = "Vítej ve Steam Drive";
+      loginPin.value = ''; // Reset empty
+      renderProfilesSelection();
+      showToast('Odhlášen ze Steam Drive.', 'info');
+    };
+
+    // Zobrazení Hlavní Aplikace
+    function showMainApp() {
+      authScreen.classList.add('hidden');
+      mainApp.classList.remove('hidden');
+      
+      // Naplnění UI hlavičky
+      userHeaderAvatar.innerText = activeProfile.avatar || "💀";
+      userHeaderName.innerText = activeProfile.username;
+
+      // Ověření Admina Foulez
+      const isAdmin = activeProfile.username.toLowerCase() === 'foulez';
+      if (isAdmin) {
+        adminBadge.classList.remove('hidden');
+        openAddGameModalBtn.classList.remove('hidden');
+        lockedAddGameBtn.classList.add('hidden');
+        tabInboxBtn.classList.remove('hidden');
+      } else {
+        adminBadge.classList.add('hidden');
+        openAddGameModalBtn.classList.add('hidden');
+        lockedAddGameBtn.classList.remove('hidden');
+        tabInboxBtn.classList.add('hidden');
+      }
+
+      switchTab('store');
+    }
+
+    // Navigační logika tabů
+    function switchTab(tab) {
+      currentTab = tab;
+      selectedGame = null;
+
+      const tabs = [
+        { id: 'tabStoreBtn', key: 'store' },
+        { id: 'tabActivityBtn', key: 'activity' },
+        { id: 'tabHelpBtn', key: 'help' },
+        { id: 'tabInboxBtn', key: 'inbox' }
+      ];
+
+      tabs.forEach(t => {
+        const el = document.getElementById(t.id);
+        if (!el) return;
+        if (t.key === currentTab) {
+          el.className = "flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 bg-[#3e1d6c]/60 text-fuchsia-400 border border-fuchsia-500/40 shadow-[0_0_15px_rgba(168,85,247,0.3)]";
+        } else {
+          el.className = "flex flex-col items-center p-3 rounded-2xl w-16 h-16 justify-center transition-all duration-300 text-purple-400 hover:text-white hover:bg-[#1a1236]/40";
+        }
+      });
+
+      // Extra kontrola pro ne-adminy
+      const isAdmin = activeProfile && activeProfile.username.toLowerCase() === 'foulez';
+      if (!isAdmin) {
+        document.getElementById('tabHelpBtn').classList.add('hidden');
+        document.getElementById('tabInboxBtn').classList.add('hidden');
+      } else {
+        document.getElementById('tabHelpBtn').classList.remove('hidden');
+        document.getElementById('tabInboxBtn').classList.remove('hidden');
+      }
+
+      tabStoreContent.classList.add('hidden');
+      tabActivityContent.classList.add('hidden');
+      tabHelpContent.classList.add('hidden');
+      tabInboxContent.classList.add('hidden');
+      gameDetailContent.classList.add('hidden');
+
+      if (currentTab === 'store') tabStoreContent.classList.remove('hidden');
+      if (currentTab === 'activity') tabActivityContent.classList.remove('hidden');
+      if (currentTab === 'help') tabHelpContent.classList.remove('hidden');
+      if (currentTab === 'inbox') tabInboxContent.classList.remove('hidden');
+
+      if (currentTab === 'store') {
+        renderGenreFilters();
+        renderGames();
+      }
+    }
+
+    tabStoreBtn.onclick = () => switchTab('store');
+    tabActivityBtn.onclick = () => switchTab('activity');
+    tabHelpBtn.onclick = () => switchTab('help');
+    tabInboxBtn.onclick = () => switchTab('inbox');
+    logoBtn.onclick = () => switchTab('store');
+
+    // --- RENDERING KNIHŮ / STORE ---
+    function renderGenreFilters() {
+      const genres = ['Všechny', 'Akční', 'RPG', 'Strategie', 'Survival'];
+      genreFilters.innerHTML = '';
+      genres.forEach(g => {
+        const btn = document.createElement('button');
+        btn.className = `px-4 py-2 rounded-full text-xs font-bold transition-all duration-300 transform active:scale-95 ${
+          currentGenre === g
+            ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.4)] scale-105'
+            : 'bg-[#171133] text-purple-300 hover:bg-[#251d4d] hover:text-white border border-[#3b1d60]'
+        }`;
+        btn.innerText = g;
+        btn.onclick = () => {
+          currentGenre = g;
+          renderGenreFilters();
+          renderGames();
+        };
+        genreFilters.appendChild(btn);
+      });
+    }
+
+    function renderGames() {
+      gamesGrid.innerHTML = '';
+      
+      const filtered = games.filter(game => {
+        const matchesSearch = game.title.toLowerCase().includes(searchQuery.toLowerCase()) || game.desc.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesGenre = currentGenre === 'Všechny' || game.genre === currentGenre;
+        return matchesSearch && matchesGenre;
+      });
+
+      if (filtered.length === 0) {
+        gamesGrid.innerHTML = `<p class="col-span-full text-xs text-[#81729c] text-center py-8">V této kategorii nebyly nalezeny žádné hry.</p>`;
+        return;
+      }
+
+      filtered.forEach(game => {
+        const card = document.createElement('div');
+        card.className = "group bg-[#120d24]/90 rounded-2xl overflow-hidden border border-[#3b1d60] hover:border-fuchsia-500/50 hover:shadow-[0_0_20px_rgba(217,70,239,0.2)] transition-all duration-500 cursor-pointer flex flex-col justify-between transform hover:-translate-y-1.5";
+        
+        card.onclick = () => viewGameDetail(game);
+
+        const coverPlaceholder = 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80';
+        const imgUrl = game.imageUrl || coverPlaceholder;
+        const isWish = wishlist.includes(game.id);
+
+        card.innerHTML = `
+          <div class="relative aspect-[3/4] overflow-hidden bg-[#090514]">
+            <img src="${imgUrl}" onerror="this.onerror=null; this.src='${coverPlaceholder}';" alt="${game.title}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#120d24] via-transparent to-transparent opacity-60"></div>
+            
+            <button onclick="event.stopPropagation(); window.toggleWishlist('${game.id}')" class="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-[#120d24]/80 backdrop-blur-md border border-[#3b1d60] transition-all transform hover:scale-110">
+              <svg class="w-5 h-5 ${isWish ? 'text-rose-500 fill-rose-500 filter drop-shadow-[0_0_6px_rgba(244,63,94,0.6)]' : 'text-purple-400'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            </button>
+
+            <div class="absolute bottom-2 left-2 flex items-center space-x-1">
+              <span class="px-1.5 py-0.5 bg-[#4c1d95] text-[#dbdee1] font-extrabold text-[9px] rounded animate-pulse">${game.discount || '-100%'}</span>
+              <span class="px-1.5 py-0.5 bg-[#22d3ee] text-slate-950 font-black text-[9px] rounded">FREE</span>
+            </div>
+          </div>
+
+          <div class="p-3 space-y-1.5">
+            <h4 class="font-extrabold text-white text-xs group-hover:text-fuchsia-400 transition-colors duration-300 truncate">${game.title}</h4>
+            <p class="text-[10px] text-[#81729c] line-clamp-2 h-7 leading-snug">${game.desc}</p>
+            <div class="flex justify-between items-center pt-2 text-[9px] text-[#81729c] border-t border-[#3b1d60]/30">
+              <span>Velikost</span>
+              <span class="font-bold text-cyan-400 group-hover:text-fuchsia-400 transition-colors">${game.size || '3.2 GB'}</span>
+            </div>
+          </div>
+
+          <div class="p-2 bg-[#171133] border-t border-[#3b1d60]/40 flex overflow-hidden">
+            <button onclick="event.stopPropagation(); window.launchGame('${game.id}')" class="w-full py-1.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-extrabold text-[10px] rounded-lg tracking-wider transition-all shadow-[0_0_12px_rgba(217,70,239,0.4)]">
+              STÁHNOUT
+            </button>
+          </div>
+        `;
+        gamesGrid.appendChild(card);
+      });
+    }
+
+    // Detail hry
+    function viewGameDetail(game) {
+      selectedGame = game;
+      tabStoreContent.classList.add('hidden');
+      gameDetailContent.classList.remove('hidden');
+
+      detailImage.src = game.imageUrl || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80';
+      detailGenre.innerText = game.genre;
+      detailTitle.innerText = game.title;
+      detailDesc.innerText = game.desc;
+      detailSize.innerText = game.size;
+      detailDriveUrl.innerText = game.driveUrl;
+
+      // Srdíčko ve wishlistu
+      const isWish = wishlist.includes(game.id);
+      const wishIcon = wishlistDetailBtn.querySelector('svg');
+      if (isWish) {
+        wishIcon.setAttribute('class', "w-5 h-5 text-rose-500 fill-rose-500 filter drop-shadow-[0_0_6px_rgba(244,63,94,0.6)]");
+      } else {
+        wishIcon.setAttribute('class', "w-5 h-5 text-purple-400");
+      }
+
+      // Smazání (Pouze Foulez)
+      if (activeProfile && activeProfile.username.toLowerCase() === 'foulez') {
+        deleteGameBtn.classList.remove('hidden');
+      } else {
+        deleteGameBtn.classList.add('hidden');
+      }
+
+      downloadGameBtn.onclick = () => launchGame(game.id);
+      wishlistDetailBtn.onclick = () => toggleWishlist(game.id);
+      deleteGameBtn.onclick = () => deleteGame(game.id);
+    }
+
+    backToStoreBtn.onclick = () => {
+      gameDetailContent.classList.add('hidden');
+      tabStoreContent.classList.remove('hidden');
+      selectedGame = null;
+    };
+
+    // Vyhledávání
+    searchInput.oninput = (e) => {
+      searchQuery = e.target.value;
+      if (currentTab === 'store') renderGames();
+    };
+
+    // Wishlist přepínač
+    window.toggleWishlist = (id) => {
+      const index = wishlist.indexOf(id);
+      if (index > -1) {
+        wishlist.splice(index, 1);
+        showToast('Hra odebrána z přání.', 'info');
+      } else {
+        wishlist.push(id);
+        showToast('Hra přidána do přání.', 'info');
+      }
+      localStorage.setItem('steam_drive_wishlist', JSON.stringify(wishlist));
+      
+      if (selectedGame && selectedGame.id === id) {
+        viewGameDetail(selectedGame);
+      }
+      renderGames();
+    };
+
+    // Smazání hry adminem (TRVALÉ LOKÁLNÍ BEZ CHYBY)
+    function deleteGame(id) {
+      if (!activeProfile || activeProfile.username.toLowerCase() !== 'foulez') {
+        showToast('Pouze administrátor může mazat hry!', 'error');
+        return;
+      }
+
+      // 1. Přidáme ID do blacklistu smazaných her
+      if (!deletedGameIds.includes(id)) {
+        deletedGameIds.push(id);
+        localStorage.setItem('steam_drive_deleted_game_ids', JSON.stringify(deletedGameIds));
+      }
+
+      // 2. Pro jistotu vyčistíme i z případných lokálně přidaných her
+      customGames = customGames.filter(g => g.id !== id);
+      localStorage.setItem('steam_drive_custom_games', JSON.stringify(customGames));
+
+      // 3. Okamžitě sestavíme nový list her bez nutnosti obnovení stránky
+      const activeDefaultGames = INITIAL_GAMES.filter(g => !deletedGameIds.includes(g.id));
+      games = [...activeDefaultGames, ...customGames];
+
+      showToast('Hra byla úspěšně smazána z tvé knihovny!', 'success');
+      backToStoreBtn.click();
+      renderGames();
+    }
+
+    // --- DOWNLOAD / SPUŠTĚNÍ ---
+    window.launchGame = (id) => {
+      if (!activeProfile) {
+        showToast('Pro stahování se nejprve přihlas!', 'error');
+        return;
+      }
+      const game = games.find(g => g.id === id);
+      if (!game) return;
+
+      launchGameTitle.innerText = game.title;
+      launchModal.classList.remove('hidden');
+
+      let progress = 0;
+      launchProgress.style.width = '0%';
+      launchProgressText.innerText = `0% Načítání`;
+
+      const interval = setInterval(() => {
+        progress += 10;
+        launchProgress.style.width = `${progress}%`;
+        launchProgressText.innerText = `${progress}% Načítání`;
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            launchModal.classList.add('hidden');
+            window.open(game.driveUrl, '_blank');
+
+            // Logujeme do lokální historie stahování
+            const log = {
+              id: 'log_' + Date.now(),
+              username: activeProfile.username,
+              avatar: activeProfile.avatar,
+              gameTitle: game.title,
+              size: game.size || '3.5 GB',
+              timestamp: Date.now()
+            };
+            localDownloads.unshift(log);
+            localStorage.setItem('steam_drive_local_downloads', JSON.stringify(localDownloads));
+            renderActivity();
+
+            showToast('Stahování zahájeno!', 'success');
+          }, 600);
+        }
+      }, 120);
+    };
+
+    // --- RENDERING AKTIVITY ---
+    function renderActivity() {
+      const activityLogList = document.getElementById('activityLogList');
+      const activityCount = document.getElementById('activityCount');
+      
+      activityCount.innerText = `${localDownloads.length} Záznamů`;
+      activityLogList.innerHTML = '';
+
+      if (localDownloads.length === 0) {
+        activityLogList.innerHTML = `<p class="text-xs text-[#81729c] text-center py-8">Zatím žádná historie. Buď první, kdo si stáhne hru!</p>`;
+        return;
+      }
+
+      localDownloads.forEach(log => {
+        const date = new Date(log.timestamp).toLocaleDateString();
+        const time = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const div = document.createElement('div');
+        div.className = "flex items-center justify-between pt-3 text-xs transition-transform duration-300 hover:translate-x-1";
+        div.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <span class="text-2xl">${log.avatar || "🎮"}</span>
+            <div>
+              <p class="text-white font-bold">
+                Spustil jsi hru <span class="text-cyan-400 font-extrabold">${log.gameTitle}</span>
+              </p>
+              <p class="text-[10px] text-[#81729c]">Velikost balíku: ${log.size}</p>
+            </div>
+          </div>
+          <span class="text-[#81729c] font-semibold text-[10px]">${date} ${time}</span>
+        `;
+        activityLogList.appendChild(div);
+      });
+    }
+
+    // --- MODAL: PŘIDÁNÍ HRY (LOKÁLNĚ) ---
+    openAddGameModalBtn.onclick = () => addGameModal.classList.remove('hidden');
+    closeAddGameModalBtn.onclick = () => addGameModal.classList.add('hidden');
+    cancelAddGameBtn.onclick = () => addGameModal.classList.add('hidden');
+
+    addGameForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (!activeProfile || activeProfile.username.toLowerCase() !== 'foulez') {
+        showToast('Pouze administrátor Foulez může přidávat hry!', 'error');
+        return;
+      }
+
+      const title = document.getElementById('addGameTitle').value.trim();
+      const genre = document.getElementById('addGameGenre').value;
+      const size = document.getElementById('addGameSize').value.trim() || '3.2 GB';
+      const driveUrl = document.getElementById('addGameDriveUrl').value.trim();
+      let imageUrl = document.getElementById('addGameImageUrl').value.trim();
+      const desc = document.getElementById('addGameDesc').value.trim() || 'Tento vlastní titul byl přidán komunitou Steam Drive.';
+
+      if (!imageUrl) {
+        const artworks = {
+          'Akční': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
+          'RPG': 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
+          'Strategie': 'https://images.unsplash.com/photo-1612287230202-1bf1d85d1bdf?w=600&auto=format&fit=crop&q=80',
+          'Survival': 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+        };
+        imageUrl = artworks[genre] || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80';
+      }
+
+      const newId = 'game_' + Date.now();
+      const newGame = {
+        id: newId,
+        title,
+        genre,
+        size,
+        driveUrl,
+        imageUrl,
+        desc,
+        isWishlisted: false,
+        discount: '-100%',
+        isDeleted: false
+      };
+
+      // Uložíme do custom her v localStorage
+      const loadedLocalGames = localStorage.getItem('steam_drive_custom_games');
+      customGames = loadedLocalGames ? JSON.parse(loadedLocalGames) : [];
+      customGames.push(newGame);
+      localStorage.setItem('steam_drive_custom_games', JSON.stringify(customGames));
+
+      // Znovusestavení her
+      const activeDefaultGames = INITIAL_GAMES.filter(g => !deletedGameIds.includes(g.id));
+      games = [...activeDefaultGames, ...customGames];
+      
+      addGameModal.classList.add('hidden');
+      addGameForm.reset();
+      showToast(`Hra ${title} uložena a nahrána!`, 'success');
+      renderGames();
+    };
+
+    // --- MODAL: ŽÁDOST O HRU ---
+    openRequestGameBtn.onclick = () => requestGameModal.classList.remove('hidden');
+    closeRequestGameModalBtn.onclick = () => requestGameModal.classList.add('hidden');
+    cancelRequestGameBtn.onclick = () => requestGameModal.classList.add('hidden');
+
+    requestGameForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const gameTitle = document.getElementById('reqGameTitle').value.trim();
+      const note = document.getElementById('reqGameNote').value.trim() || 'Žádná dodatečná poznámka.';
+
+      const webhookUrl = localStorage.getItem('steam_drive_discord_webhook');
+
+      if (webhookUrl && webhookUrl.startsWith('https://discord.com/api/webhooks/')) {
+        // ODESÍLÁNÍ NA DISCORD WEBHOOK
+        try {
+          const discordPayload = {
+            content: "📬 **Nová žádost o hru na Steam Drive!**",
+            embeds: [{
+              title: `Hra: ${gameTitle}`,
+              description: note,
+              color: 13642743, // Neon pink hex
+              fields: [
+                { name: "Odesílatel", value: `${activeProfile.avatar || "💀"} ${activeProfile.username}`, inline: true }
+              ],
+              timestamp: new Date().toISOString()
+            }]
+          }
+
+          await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(discordPayload)
+          });
+
+          showToast('Žádost úspěšně odeslána na Foulezův Discord! 🚀', 'success');
+          requestGameModal.classList.add('hidden');
+          requestGameForm.reset();
+        } catch (err) {
+          console.error(err);
+          showToast('Chyba odesílání na Discord. Web vygeneruje zprávu ručně.', 'error');
+          showManualCopy(gameTitle, note);
+        }
+      } else {
+        // MANUÁLNÍ KOPIE
+        showManualCopy(gameTitle, note);
+      }
+    };
+
+    function showManualCopy(title, note) {
+      requestGameModal.classList.add('hidden');
+      copyMessageModal.classList.remove('hidden');
+
+      const fullMsg = `Ahoj Foulez! Chybí mi na Steam Drive hra:\n\n🎮 *${title}*\n✍️ ${note}\n\nPoslal: ${activeProfile.avatar || "💀"} ${activeProfile.username}`;
+      copyTextarea.value = fullMsg;
+    }
+
+    btnCopyText.onclick = () => {
+      copyTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Zpráva zkopírována do schránky!', 'success');
+      } catch (err) {
+        showToast('Nepodařilo se zkopírovat, označ text a zkopíruj ručně.', 'error');
+      }
+      copyMessageModal.classList.add('hidden');
+      requestGameForm.reset();
+    };
+
+    closeCopyModalBtn.onclick = () => copyMessageModal.classList.add('hidden');
+
+    // --- ADMIN PANEL: AKCE ---
+    saveWebhookBtn.onclick = () => {
+      const url = discordWebhookInput.value.trim();
+      if (url === '' || url.startsWith('https://discord.com/api/webhooks/')) {
+        localStorage.setItem('steam_drive_discord_webhook', url);
+        showToast('Discord Webhook úspěšně uložen!', 'success');
+      } else {
+        showToast('Neplatný formát Discord webhook URL!', 'error');
+      }
+    };
+
+    btnGenerateGitCode.onclick = () => {
+      const cleanExportGames = games.map(g => ({
+        id: g.id,
+        title: g.title,
+        genre: g.genre,
+        driveUrl: g.driveUrl,
+        imageUrl: g.imageUrl,
+        desc: g.desc,
+        size: g.size,
+        isWishlisted: false,
+        discount: g.discount || '-100%',
+        isDeleted: false
+      }));
+
+      const exportString = `const INITIAL_GAMES = ${JSON.stringify(cleanExportGames, null, 2)};`;
+      gitCodeTextarea.value = exportString;
+      gitCodeOutputArea.classList.remove('hidden');
+    };
+
+    btnCopyGitCode.onclick = () => {
+      gitCodeTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('GitHub kód zkopírován do schránky!', 'success');
+      } catch (err) {
+        showToast('Označ text ručně a zkopíruj (CTRL+C).', 'error');
+      }
+    };
+
+
+    // Inicializace
+    initLocalStorage();
+    renderAvatarSelector();
+    checkSavedProfile();
+
+  </script>
+</body>
+</html>
